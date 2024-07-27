@@ -1,14 +1,17 @@
-from numpy import dtype
-import pandas as pd
-import warnings
 import glob
 import time
+import warnings
+
+import pandas as pd
+from numpy import dtype
 
 timestr = time.strftime("%Y%m%d-%H%M%S")
 
 # cleanFiles
 
-import glob, os, os.path
+import glob
+import os
+import os.path
 
 filelist = glob.glob(
     os.path.join("/Users/charly.rosero/Apps/Global80One/data/output", "*")
@@ -169,7 +172,7 @@ for index, row in news_quickbooks_contacts.iterrows():
         "Correspondence Preference": "Email and Regular Mail",
         "Frequency of Newsletter Reception": "Monthly",
         "Language Preference": "English",
-        #"Mailing Street": row["Street Address"],
+        # "Mailing Street": row["Street Address"],
         "Mailing City": row["City"],
         "Mailing State/Province": row["State"],
         "Mailing Zip/Postal Code": row["Zip"],

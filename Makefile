@@ -7,4 +7,12 @@ updatepref:
 validate_qb:
 	python3 src/validate_quickbooks.py 
 
+sales_receipt:
+	python3 src/sales_receipt.py 
 
+invoices:
+	python3 src/invoices.py
+
+payments:
+	python3 src/payments.py
+	

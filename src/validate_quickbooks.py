@@ -1,37 +1,50 @@
-import sys
-from numpy import dtype
-import pandas as pd
-import warnings
+"""
+Este módulo procesa contactos de QuickBooks y Salesforce.
+
+Funciones:
+- read_quickbooks_customers(file_path): Lee y prepara los datos de contactos de QuickBooks desde un archivo Excel.
+- read_salesforce_customers(directory_path): Lee y combina todos los archivos CSV de contactos de Salesforce en un solo DataFrame.
+- main(): Función principal que coordina la lectura de datos, la fusión y la exportación de resultados.
+
+El script crea un archivo CSV con los contactos nuevos de QuickBooks que no están en Salesforce, 
+y lo guarda en un directorio de salida con una marca de tiempo en el nombre del archivo.
+"""
+
 import glob
+import os
+import os.path
+import sys
 import time
+import warnings
+
+import pandas as pd
+from numpy import dtype
 from rich.console import Console
 
-#python -m pip install rich
+# python -m pip install rich
 timestr = time.strftime("%Y%m%d-%H%M%S")
-
-# cleanFiles
-
-import glob, os, os.path
-
-# filelist = glob.glob(
-#     os.path.join("/Users/charly.rosero/Apps/Global80One/data/output", "*")
-# )
-# for f in filelist:
-#     os.remove(f)
-
 warnings.simplefilter("ignore")
 
-def read_quickboks_customers():
 
+def read_quickboks_customers():
+    
+    """
+    Leer el archivo de contactos de QuickBooks, limpiar y preparar los datos.
+    
+    Args:
+        file_path (str): Ruta al archivo de QuickBooks.
+    
+    Returns:
+        pd.DataFrame: DataFrame con los contactos de QuickBooks limpios y preparados.
+    """
+     
     # quickbooks Contacts
     quickbooks_contacts = "/Users/charly.rosero/Apps/Global80One/data/input/contacts/Global One80_Sync Customer Report.xlsx"
-    df_quickbooks_contacts = pd.read_excel(quickbooks_contacts,header=3)
+    df_quickbooks_contacts = pd.read_excel(quickbooks_contacts, header=3)
 
     # drop trash columns
     df_quickbooks_contacts.drop(
-        columns=[
-            "Donor type"
-        ],
+        columns=["Donor type"],
         inplace=True,
     )
 
@@ -54,18 +67,22 @@ def read_quickboks_customers():
         inplace=True,
     )
 
-
     df_quickbooks_contacts = df_quickbooks_contacts.iloc[:-1]
 
     return df_quickbooks_contacts
 
-# Sakesforce Contacts
-
-# salesforce_contacts='C:\Personal\Global80One\data\Custom_Report_Contacts_2022-03-20_1336.csv'
-# df_salesforce_contacts = pd.read_csv(salesforce_contacts)
-
 
 def read_salesforce_customers():
+    """
+    Leer todos los archivos CSV en el directorio de contactos de Salesforce y combinar en un solo DataFrame.
+    
+    Args:
+        directory_path (str): Ruta al directorio de contactos de Salesforce.
+    
+    Returns:
+        pd.DataFrame: DataFrame con los contactos de Salesforce limpios y preparados.
+    """
+
     path = "/Users/charly.rosero/Apps/Global80One/data/input/contacts"
 
     all_files = glob.glob(path + "/*.csv")
@@ -76,28 +93,6 @@ def read_salesforce_customers():
         li.append(df)
 
     df_salesforce_contacts = pd.concat(li, axis=0, ignore_index=True)
-
-    #
-    # Sakesforce Contacts
-
-    # specifying the path to csv files
-    #path = "/Users/charly.rosero/Apps/Global80One/data/input/contacts"
-
-    # # csv files in the path
-    # files = glob.glob(f"{path}/*.csv")
-
-
-    # # defining an empty list to store
-    # # content
-    # df_salesforce_contacts = pd.DataFrame()
-    # content = []
-
-    # checking all the csv files in the
-    # specified path
-    # for filename in files:
-    #     # reading content of csv file
-    #     # content.append(filename)
-    #     df_salesforce_contacts = pd.read_csv(filename)
 
     # replace nan values
     df_salesforce_contacts.fillna("", inplace=True)
@@ -110,30 +105,38 @@ def read_salesforce_customers():
     ]
 
     # rename cols SalesForce DisplayName == FULLNAME
-    df_salesforce_contacts.rename(columns={"Display name as": "Full Name"}, inplace=True)
+    df_salesforce_contacts.rename(
+        columns={"Display name as": "Full Name"}, inplace=True
+    )
 
     return df_salesforce_contacts
 
 
 if __name__ == "__main__":
-
-    df_quickbooks_contacts= read_quickboks_customers()
-    df_salesforce_contacts=read_salesforce_customers()
-
+    df_quickbooks_contacts = read_quickboks_customers()
+    df_salesforce_contacts = read_salesforce_customers()
 
     total_merge = df_quickbooks_contacts.merge(
         df_salesforce_contacts, on="Full Name", how="outer", indicator=True
     )
-    
+
     news_quickbooks_contacts = total_merge[total_merge["_merge"] == "left_only"]
     # Verificar si news_quickbooks_contacts está vacío
-    
-    console = Console()        
-    if news_quickbooks_contacts.empty:                
+
+    console = Console()
+    if news_quickbooks_contacts.empty:
         console.print("No existen contactos por sincronizar ✅", style="bold green")
-        
+
     else:
-        news_quickbooks_contacts.replace('--', '', inplace=True)
+        filelist = glob.glob(
+            os.path.join(
+                "/Users/charly.rosero/Apps/Global80One/data/output/contacts/", "*"
+            )
+        )
+        for f in filelist:
+            os.remove(f)
+
+        news_quickbooks_contacts.replace("--", "", inplace=True)
 
         df_output_csv = pd.DataFrame(
             columns=[
@@ -157,7 +160,7 @@ if __name__ == "__main__":
                 "Committ",
             ]
         )
-        #print(news_quickbooks_contacts)
+        # print(news_quickbooks_contacts)
 
         for index, row in news_quickbooks_contacts.iterrows():
             prefered_email = "Personal"
@@ -184,9 +187,8 @@ if __name__ == "__main__":
                 "Contact Reason": "Current Donor",
                 "Committ": "Uncommitted",
             }
-            #print(data)
+            # print(data)
             df_output_csv = df_output_csv.append(data, ignore_index=True)
-
 
         df_output_csv.to_csv(
             f"/Users/charly.rosero/Apps/Global80One/data/output/customers/New Donors_{timestr}.csv",
@@ -194,13 +196,7 @@ if __name__ == "__main__":
             index=False,
             header=True,
         )
-        console.print(f"/Users/charly.rosero/Apps/Global80One/data/output/customers/New Donors_{timestr}.csv", style="bold green")
-        
-
-
-    
-  
-
-
-    
-  
+        console.print(
+            f"customers/New Donors_{timestr}.csv generado con éxito ✅",
+            style="bold green",
+        )
