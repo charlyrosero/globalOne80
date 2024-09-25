@@ -42,6 +42,7 @@ def read_quickboks_customers():
     quickbooks_contacts = "/Users/charly.rosero/Apps/Global80One/data/input/contacts/Global One80_Sync Customer Report.xlsx"
     df_quickbooks_contacts = pd.read_excel(quickbooks_contacts, header=3)
 
+    
     # drop trash columns
     df_quickbooks_contacts.drop(
         columns=["Donor type"],
@@ -82,17 +83,26 @@ def read_salesforce_customers():
     Returns:
         pd.DataFrame: DataFrame con los contactos de Salesforce limpios y preparados.
     """
+<<<<<<< HEAD
 
     path = "/Users/charly.rosero/Apps/Global80One/data/input/contacts"
+=======
+>>>>>>> dev
 
-    all_files = glob.glob(path + "/*.csv")
-    li = []
+    path = "/Users/charly.rosero/Apps/Global80One/data/input/contacts/Custom_Report_Contacts.csv"
+    df_salesforce_contacts = pd.read_csv(path)
+    #all_files = glob.glob(path + "/*.csv")
+    #li = []
 
-    for filename in all_files:
-        df = pd.read_csv(filename, index_col=None, header=0)
-        li.append(df)
+    #for filename in all_files:
+    #    df = pd.read_csv(filename, index_col=None, header=0)
+    #    li.append(df)
 
+<<<<<<< HEAD
     df_salesforce_contacts = pd.concat(li, axis=0, ignore_index=True)
+=======
+    #df_salesforce_contacts = pd.concat(li, axis=0, ignore_index=True)
+>>>>>>> dev
 
     # replace nan values
     df_salesforce_contacts.fillna("", inplace=True)
@@ -122,7 +132,11 @@ if __name__ == "__main__":
 
     news_quickbooks_contacts = total_merge[total_merge["_merge"] == "left_only"]
     # Verificar si news_quickbooks_contacts está vacío
+<<<<<<< HEAD
 
+=======
+    
+>>>>>>> dev
     console = Console()
     if news_quickbooks_contacts.empty:
         console.print("No existen contactos por sincronizar ✅", style="bold green")
@@ -191,7 +205,7 @@ if __name__ == "__main__":
             df_output_csv = df_output_csv.append(data, ignore_index=True)
 
         df_output_csv.to_csv(
-            f"/Users/charly.rosero/Apps/Global80One/data/output/customers/New Donors_{timestr}.csv",
+            f"/Users/charly.rosero/Apps/Global80One/data/output/contacts/New Donors_{timestr}.csv",
             encoding="utf-8",
             index=False,
             header=True,

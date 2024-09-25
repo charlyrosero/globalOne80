@@ -1,8 +1,13 @@
 import pandas as pd
 
 # Definir rutas a los archivos CSV
+<<<<<<< HEAD
 invoices_csv = "../data/input/donations/202407/Global One80_Sync Payment (Payment SF).csv"
 contacts_csv = "../data/accounts/Primary_Contact_+_Account_Name.csv"
+=======
+invoices_csv = "../data/input/donations/202409/Global One80_Sync Payment (Payment SF).csv"
+contacts_csv = "../data/input/contacts/Primary_Contact_+_Account_Name.csv"
+>>>>>>> dev
 
 
 # Leer archivos CSV omitiendo las primeras cuatro líneas y la última línea
@@ -67,7 +72,11 @@ invoices["Donation Name"] = (
     + invoices["Close Date"].astype(str)
     + " for $"
     + invoices["Amount"].astype(str)
+<<<<<<< HEAD
     + " (Quickbooks No. "
+=======
+    + " ("
+>>>>>>> dev
     + invoices["Quickbooks No."].astype(str)
     + ")"
 )
@@ -104,5 +113,9 @@ def export_by_year(df, start_year, end_year, output_dir):
 
 # Exportar DataFrames por año desde 2019 hasta 2024
 # export_by_year(invoices, 2024, 2024, "../data/output")
+<<<<<<< HEAD
 invoices.to_csv("../data/output/202406/invoices.csv", index=False)
+=======
+invoices.to_csv("../data/output/donations/202409/invoices.csv", index=False)
+>>>>>>> dev
 # print(invoices)

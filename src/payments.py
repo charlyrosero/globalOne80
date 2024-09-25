@@ -1,8 +1,13 @@
 import pandas as pd
 
 # Definir rutas a los archivos CSV
+<<<<<<< HEAD
 invoices_csv = "../data/input/donations/202407/Global One80_Sync Payment (Payment SF).csv"
 contacts_csv = "../data/input/accounts/Primary_Contact_+_Account_Name.csv"
+=======
+invoices_csv = "../data/input/donations/202409/Global One80_Sync Payment (Payment SF).csv"
+contacts_csv = "../data/input/contacts/Primary_Contact_+_Account_Name.csv"
+>>>>>>> dev
 
 
 # Leer archivos CSV omitiendo las primeras cuatro líneas y la última línea
@@ -23,6 +28,11 @@ invoices["Amount"] = invoices["Amount"].astype(str).str.replace(",", "").astype(
 # Reemplazar valores '--' en la columna 'Payment method' por 'Not Available'
 invoices["Payment method"] = invoices["Payment method"].replace("--", "Not Available")
 
+<<<<<<< HEAD
+=======
+invoices["Transaction number"] = invoices["Transaction number"].fillna("")
+
+>>>>>>> dev
 invoices["Amount"] = invoices["Amount"].astype(int)
 
 # Convierte la columna "fecha_actual" a formato datetime
@@ -48,6 +58,7 @@ invoices = pd.merge(
     how="left",
 )
 
+<<<<<<< HEAD
 #
 
 
@@ -76,6 +87,34 @@ invoices.rename(
 )
 
 
+=======
+
+# FOR INVOICES
+invoices["Opportunity: Donation Name"] = (
+    "Invoice of "
+    + invoices["Primary Contact"]
+    + " on "
+    + invoices["Transaction date"].astype(str)
+    + " for $"
+    + invoices["Amount"].astype(str)
+    + " ("
+    + invoices["Transaction number"].astype(str)
+    + ")"
+)
+
+invoices.rename(
+    columns={
+        "Donor": "Primary Contact: Display name as",
+        "Transaction date": "Payment Date",
+        "Transaction number": "Quickbooks No.",
+        "Payment method": "Payment Method: Payment Method Name",
+        "Amount": "Payment Amount",
+    },
+    inplace=True,
+)
+
+
+>>>>>>> dev
 invoices["Opportunity: Donation Name"] = invoices["Opportunity: Donation Name"].str[
     :120
 ]
@@ -88,7 +127,11 @@ invoices['Donation Name'] = (
     " (Quickbooks No. " + invoices['Quickbooks No.'] + ")"
 )
 """
+<<<<<<< HEAD
 # invoices = invoices.drop(columns=['Account Name','Primary Contact','Display name as'])
+=======
+invoices = invoices.drop(columns=['Account Name','Primary Contact','Display name as'])
+>>>>>>> dev
 
 # Invoice of Larry Fox (New Life Community Church) on 01/08/2019 for $225 (QuickBooks No. 4193)
 
@@ -110,5 +153,9 @@ def export_by_year(df, start_year, end_year, output_dir):
 
 # Exportar DataFrames por año desde 2019 hasta 2024
 # export_by_year(invoices, 2024, 2024, "../data/output")
+<<<<<<< HEAD
 invoices.to_csv("../data/output/donations/202407/payments.csv", index=False)
+=======
+invoices.to_csv("../data/output/donations/202409/payments.csv", index=False)
+>>>>>>> dev
 # print(invoices)
