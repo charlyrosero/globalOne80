@@ -1,7 +1,7 @@
 import pandas as pd
 
 # Ruta al archivo CSV
-archivo_csv = "../data/input/donations/202407/Global One80_Sync SalesRecipt (Donation SF).csv"
+archivo_csv = "../data/input/donations/202409/Global One80_Sync SalesRecipt (Donation SF).csv"
 
 # Leer el archivo CSV omitiendo las primeras cuatro líneas y la última línea
 datos = pd.read_csv(archivo_csv, skiprows=0, skipfooter=1, engine="python")
@@ -41,4 +41,4 @@ datos.insert(0, "Donation Name", datos.pop("Donation Name"))
 print(datos)
 
 # Exportar el DataFrame a un nuevo archivo CSV
-datos.to_csv("../data/output/donations/202407/sales_receipt.csv", index=False)
+datos.to_csv("../data/output/donations/202409/sales_receipt.csv", index=False)
