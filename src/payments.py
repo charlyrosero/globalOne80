@@ -1,37 +1,87 @@
 import pandas as pd
+import sys
+import os
+import logging
 
-# Definir rutas a los archivos CSV
-invoices_csv = "../data/input/donations/202409/Global One80_Sync Payment (Payment SF).csv"
+# Configurar el logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+def solicitar_periodo():
+    """Solicita el período al usuario desde la consola"""
+    if len(sys.argv) > 1:
+        periodo = sys.argv[1]
+        logging.info(f"Período recibido como parámetro: {periodo}")
+    else:
+        periodo = input("Ingrese el período (formato: AAAAMM, ejemplo: 202506): ").strip()
+    
+    # Validar formato del período
+    if not periodo.isdigit() or len(periodo) != 6:
+        logging.error("Error: El período debe tener formato AAAAMM (6 dígitos)")
+        exit(1)
+    
+    return periodo
+
+# Solicitar período
+periodo = solicitar_periodo()
+
+# Definir rutas a los archivos CSV usando el período
+invoices_csv = f"../data/input/donations/{periodo}/GLOBAL ONE80_Sales (Invoices).csv"
 contacts_csv = "../data/input/contacts/Primary_Contact_+_Account_Name.csv"
+
+# Validar si el archivo de invoices existe
+if not os.path.exists(invoices_csv):
+    logging.error(f"El archivo {invoices_csv} no fue encontrado.")
+    logging.error(f"Verifique que el directorio ../data/input/donations/{periodo}/ existe y contiene el archivo.")
+    exit(1)
+
+# Validar si el archivo de contactos existe
+if not os.path.exists(contacts_csv):
+    logging.error(f"El archivo {contacts_csv} no fue encontrado.")
+    exit(1)
 
 
 # Leer archivos CSV omitiendo las primeras cuatro líneas y la última línea
-invoices = pd.read_csv(invoices_csv, skiprows=0, skipfooter=0, engine="python")
-accounts = pd.read_csv(contacts_csv, skiprows=0, skipfooter=0, engine="python")
+try:
+    invoices = pd.read_csv(invoices_csv, skiprows=0, skipfooter=0, engine="python")
+    accounts = pd.read_csv(contacts_csv, skiprows=0, skipfooter=0, engine="python")
+    logging.info(f"Archivos CSV leídos exitosamente")
+except Exception as e:
+    logging.error(f"Error al leer los archivos CSV: {e}")
+    exit(1)
 
 
-# Convertir 'Date' a datetime para extraer el año y el periodo
-invoices["Transaction date"] = pd.to_datetime(
-    invoices["Transaction date"], errors="coerce"
+invoices.rename(
+    columns={        
+        "Amount": "Payment amount",
+        "Transaction date": "Payment date",
+    },
+    inplace=True,
 )
 
-invoices["Amount"] = invoices["Amount"].replace("[\$,]", "", regex=True).astype(float)
+# Convertir 'Date' a datetime para extraer el año y el periodo
+# invoices["Payment date"] = pd.to_datetime(
+#     invoices["Payment date"], errors="coerce"
+# )
+
+
+
+invoices["Payment amount"] = invoices["Payment amount"].replace("[\$,]", "", regex=True).astype(float)
 # Asegurar que los tipos de las columnas a unir sean consistentes
-invoices["Amount"] = invoices["Amount"].astype(str).str.replace(",", "").astype(float)
+invoices["Payment amount"] = invoices["Payment amount"].astype(str).str.replace(",", "").astype(float)
 
 
 # Reemplazar valores '--' en la columna 'Payment method' por 'Not Available'
 invoices["Payment method"] = invoices["Payment method"].replace("--", "Not Available")
 
-invoices["Transaction number"] = invoices["Transaction number"].fillna("")
+#invoices["Transaction number"] = invoices["Num"].fillna("")
 
-invoices["Amount"] = invoices["Amount"].astype(int)
+invoices["Payment amount"] = invoices["Payment amount"].astype(int)
 
 # Convierte la columna "fecha_actual" a formato datetime
-invoices["Transaction date"] = pd.to_datetime(invoices["Transaction date"])
+#invoices["Payment date"] = pd.to_datetime(invoices["Payment date"])
 
 # Cambia el formato de la fecha a "MM/DD/YYYY"
-invoices["Transaction date"] = invoices["Transaction date"].dt.strftime("%m/%d/%Y")
+#invoices["Payment date"] = invoices["Payment date"].dt.strftime("%m/%d/%Y")
 
 
 # Agregar nuevas columnas con valores predeterminados
@@ -56,21 +106,23 @@ invoices["Opportunity: Donation Name"] = (
     "Invoice of "
     + invoices["Primary Contact"]
     + " on "
-    + invoices["Transaction date"].astype(str)
+    + invoices["Payment date"].astype(str)
     + " for $"
-    + invoices["Amount"].astype(str)
+    + invoices["Payment amount"].astype(str)
     + " ("
-    + invoices["Transaction number"].astype(str)
+    + invoices["Num"].astype(str) + "-" + invoices.index.astype(str)
     + ")"
 )
+#Payment amount,Payment date,Donor,Payment method,Transaction number
+
+invoices["Num"]= invoices["Num"].astype(str) + "-" + invoices.index.astype(str)
 
 invoices.rename(
     columns={
-        "Donor": "Primary Contact: Display name as",
-        "Transaction date": "Payment Date",
-        "Transaction number": "Quickbooks No.",
+        "Donor": "Primary Contact: Display name as",        
+        "Num": "Quickbooks No.",
         "Payment method": "Payment Method: Payment Method Name",
-        "Amount": "Payment Amount",
+        "Category/Product/Service amount": "Payment Amount",
     },
     inplace=True,
 )
@@ -110,5 +162,30 @@ def export_by_year(df, start_year, end_year, output_dir):
 
 # Exportar DataFrames por año desde 2019 hasta 2024
 # export_by_year(invoices, 2024, 2024, "../data/output")
-invoices.to_csv("../data/output/donations/202409/payments.csv", index=False)
+
+# Validar si el directorio de salida existe, sino crearlo
+ruta_salida = f"../data/output/donations/{periodo}/payments.csv"
+os.makedirs(os.path.dirname(ruta_salida), exist_ok=True)
+
+invoices.to_csv(ruta_salida, index=False)
 # print(invoices)
+
+logging.info(f"Archivo procesado exitosamente. Datos guardados en: {ruta_salida}")
+
+# Imprimir la cantidad de registros creados
+print(f"Cantidad de registros creados: {len(invoices)}")
+logging.info(f"Total de registros procesados: {len(invoices)}")
+
+# Calcular e imprimir la sumatoria del campo 'Payment amount'
+suma_payment_amount = invoices["Payment amount"].sum()
+print(f"Sumatoria del campo 'Payment amount': {suma_payment_amount}")
+
+# Crear la nueva columna 'Periodo' en formato AAAA-MM
+invoices["Periodo"] = pd.to_datetime(invoices["Payment date"], errors="coerce").dt.to_period('M').astype(str)
+
+# Agrupar por 'Periodo' y calcular la suma de 'Payment amount'
+resumen_periodo = invoices.groupby("Periodo")["Payment amount"].sum().reset_index()
+
+# Imprimir la tabla de resumen
+print("Resumen por periodo:")
+print(resumen_periodo.to_string(index=False))

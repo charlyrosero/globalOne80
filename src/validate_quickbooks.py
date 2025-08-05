@@ -39,13 +39,13 @@ def read_quickboks_customers():
     """
      
     # quickbooks Contacts
-    quickbooks_contacts = "/Users/charly.rosero/Apps/Global80One/data/input/contacts/Global One80_Sync Customer Report.xlsx"
-    df_quickbooks_contacts = pd.read_excel(quickbooks_contacts, header=3)
+    quickbooks_contacts = "/Users/charly.rosero/Apps/Global80One/data/input/contacts/Global One80_Sync Customer Report.csv"
+    df_quickbooks_contacts = pd.read_csv(quickbooks_contacts)
 
     
     # drop trash columns
     df_quickbooks_contacts.drop(
-        columns=["Donor type"],
+        columns=["Type"],
         inplace=True,
     )
 
@@ -68,7 +68,7 @@ def read_quickboks_customers():
         inplace=True,
     )
 
-    df_quickbooks_contacts = df_quickbooks_contacts.iloc[:-1]
+    #df_quickbooks_contacts = df_quickbooks_contacts.iloc[:-1]
 
     return df_quickbooks_contacts
 
@@ -119,7 +119,7 @@ if __name__ == "__main__":
 
     total_merge = df_quickbooks_contacts.merge(
         df_salesforce_contacts, on="Full Name", how="outer", indicator=True
-    )
+    )    
     
     news_quickbooks_contacts = total_merge[total_merge["_merge"] == "left_only"]
     # Verificar si news_quickbooks_contacts está vacío
@@ -180,11 +180,11 @@ if __name__ == "__main__":
                 "Correspondence Preference": "Email and Regular Mail",
                 "Frequency of Newsletter Reception": "Monthly",
                 "Language Preference": "English",
-                "Mailing Street": row["Billing street"],
-                "Mailing City": row["Billing city"],
-                "Mailing State/Province": row["Billing state"],
-                "Mailing Zip/Postal Code": row["Billing zip code"],
-                "Mailing Country": row["Billing country"],
+                "Mailing Street": row["Bill street"],
+                "Mailing City": row["Bill city"],
+                "Mailing State/Province": row["Bill state"],
+                "Mailing Zip/Postal Code": row["Bill zip"],
+                "Mailing Country": row["Bill country"],
                 "Contact Reason": "Current Donor",
                 "Committ": "Uncommitted",
             }
