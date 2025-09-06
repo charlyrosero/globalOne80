@@ -6,6 +6,31 @@ import logging
 # Configurar el logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
+def generar_reporte_sin_correspondencia(registros_sin_correspondencia, periodo, ruta_base):
+    """
+    Genera un reporte detallado de los registros sin correspondencia
+    """
+    if len(registros_sin_correspondencia) == 0:
+        return None
+    
+    # Crear resumen por donante
+    resumen_donantes = registros_sin_correspondencia.groupby('Donor').agg({
+        'Payment amount': ['count', 'sum'],
+        'Payment date': ['min', 'max']
+    }).round(2)
+    
+    # Aplanar los nombres de las columnas
+    resumen_donantes.columns = ['Cantidad_Registros', 'Total_Monto', 'Fecha_Primera', 'Fecha_Ultima']
+    resumen_donantes = resumen_donantes.reset_index()
+    resumen_donantes = resumen_donantes.sort_values('Total_Monto', ascending=False)
+    
+    # Guardar reporte detallado
+    ruta_reporte = f"{ruta_base}/reporte_sin_correspondencia_{periodo}.csv"
+    resumen_donantes.to_csv(ruta_reporte, index=False)
+    
+    logging.info(f"Reporte detallado de registros sin correspondencia guardado en: {ruta_reporte}")
+    return ruta_reporte
+
 def solicitar_periodo():
     """Solicita el período al usuario desde la consola"""
     if len(sys.argv) > 1:
@@ -92,13 +117,53 @@ invoices["Payment amount"] = invoices["Payment amount"].astype(int)
 
 # Amount,Transaction date,Donor,Payment method,First name,Last name,Transaction number
 
+# Realizar el merge y mantener información sobre registros sin correspondencia
+invoices_original_count = len(invoices)
+logging.info(f"Total de registros en invoices antes del merge: {invoices_original_count}")
+
 invoices = pd.merge(
     invoices,
     accounts[["Account Name", "Primary Contact", "Display name as"]],
     left_on="Donor",
     right_on="Display name as",
     how="left",
+    indicator=True
 )
+
+# Identificar registros sin correspondencia en contacts
+registros_sin_correspondencia = invoices[invoices['_merge'] == 'left_only']
+cantidad_sin_correspondencia = len(registros_sin_correspondencia)
+
+# Reportar al usuario sobre registros sin correspondencia
+if cantidad_sin_correspondencia > 0:
+    logging.warning(f"ATENCIÓN: {cantidad_sin_correspondencia} registros de invoices NO encontraron correspondencia en contacts")
+    logging.warning("Estos registros serán procesados con información de contacto vacía")
+    
+    # Mostrar algunos ejemplos de los registros sin correspondencia
+    print(f"\n⚠️  REGISTROS SIN CORRESPONDENCIA EN CONTACTS: {cantidad_sin_correspondencia}")
+    print("Ejemplos de donantes sin correspondencia:")
+    donantes_sin_correspondencia = registros_sin_correspondencia['Donor'].unique()[:10]  # Mostrar máximo 10 ejemplos
+    for i, donante in enumerate(donantes_sin_correspondencia, 1):
+        print(f"  {i}. {donante}")
+    
+    if len(donantes_sin_correspondencia) > 10:
+        print(f"  ... y {len(registros_sin_correspondencia['Donor'].unique()) - 10} más")
+    
+    # Guardar lista completa de registros sin correspondencia para referencia
+    ruta_directorio_salida = f"../data/output/donations/{periodo}"
+    ruta_sin_correspondencia = f"{ruta_directorio_salida}/registros_sin_correspondencia.csv"
+    registros_sin_correspondencia[['Donor', 'Payment amount', 'Payment date', 'Num']].to_csv(
+        ruta_sin_correspondencia, index=False
+    )
+    logging.info(f"Lista completa de registros sin correspondencia guardada en: {ruta_sin_correspondencia}")
+    
+    # Generar reporte detallado
+    generar_reporte_sin_correspondencia(registros_sin_correspondencia, periodo, ruta_directorio_salida)
+else:
+    logging.info("✅ Todos los registros de invoices encontraron correspondencia en contacts")
+
+# Remover la columna indicator que ya no necesitamos
+invoices = invoices.drop(columns=['_merge'])
 
 
 # FOR INVOICES
@@ -172,13 +237,28 @@ invoices.to_csv(ruta_salida, index=False)
 
 logging.info(f"Archivo procesado exitosamente. Datos guardados en: {ruta_salida}")
 
-# Imprimir la cantidad de registros creados
-print(f"Cantidad de registros creados: {len(invoices)}")
+# Imprimir estadísticas del procesamiento
+print("\n📊 RESUMEN DEL PROCESAMIENTO:")
+print(f"Total de registros en invoices (archivo base): {invoices_original_count}")
+print(f"Registros procesados exitosamente: {len(invoices)}")
+print(f"Registros sin correspondencia en contacts: {cantidad_sin_correspondencia}")
+if cantidad_sin_correspondencia > 0:
+    porcentaje_sin_correspondencia = (cantidad_sin_correspondencia / invoices_original_count) * 100
+    print(f"Porcentaje sin correspondencia: {porcentaje_sin_correspondencia:.2f}%")
+    print("⚠️  RECOMENDACIÓN: Revisar los archivos de registros sin correspondencia generados")
+
 logging.info(f"Total de registros procesados: {len(invoices)}")
+
+# Validar integridad de datos
+if len(invoices) != invoices_original_count:
+    logging.error("ERROR: El número de registros procesados no coincide con el número original de invoices")
+    logging.error("Esto indica un problema en el procesamiento de datos")
+else:
+    logging.info("✅ Integridad de datos verificada: todos los registros fueron procesados")
 
 # Calcular e imprimir la sumatoria del campo 'Payment amount'
 suma_payment_amount = invoices["Payment amount"].sum()
-print(f"Sumatoria del campo 'Payment amount': {suma_payment_amount}")
+print(f"Sumatoria del campo 'Payment amount': ${suma_payment_amount:,.2f}")
 
 # Crear la nueva columna 'Periodo' en formato AAAA-MM
 invoices["Periodo"] = pd.to_datetime(invoices["Payment date"], errors="coerce").dt.to_period('M').astype(str)
