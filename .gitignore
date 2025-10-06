@@ -7,3 +7,4 @@ bin/
 .idea/
 .env
 .vscode/
+pyvenv.cfg
