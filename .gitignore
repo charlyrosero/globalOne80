@@ -1,4 +1,3 @@
-data/
 scripts/
 Lib/
 include/
@@ -6,3 +5,4 @@ pyvenv.cfg
 bin/
 .idea/
 .env
+*.csv
