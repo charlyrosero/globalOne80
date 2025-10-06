@@ -1,4 +1,4 @@
-data/
+*.csv
 scripts/
 Lib/
 include/
@@ -6,3 +6,4 @@ pyvenv.cfg
 bin/
 .idea/
 .env
+.vscode/
